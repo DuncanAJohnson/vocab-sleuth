@@ -28,7 +28,7 @@ export interface GameSource {
   isValidGuess: (guess: string, answer: string) => boolean
 }
 
-const LIST_PREFIX = 'list:'
+export const LIST_PREFIX = 'list:'
 
 export function listSourceId(listId: string): string {
   return LIST_PREFIX + listId

@@ -17,6 +17,8 @@ export interface CustomWordList {
   ignoreAccents: boolean
   createdAt: string
   updatedAt: string
+  /** When the list was last played on the board. */
+  playedAt?: string
 }
 
 const LISTS_KEY = 'vocabsleuth:lists'
@@ -82,6 +84,7 @@ function clean(list: CustomWordList): CustomWordList | null {
     ignoreAccents: list.ignoreAccents === true,
     createdAt: typeof list.createdAt === 'string' ? list.createdAt : new Date(0).toISOString(),
     updatedAt: typeof list.updatedAt === 'string' ? list.updatedAt : new Date(0).toISOString(),
+    ...(typeof list.playedAt === 'string' ? { playedAt: list.playedAt } : {}),
   }
 }
 
@@ -132,6 +135,28 @@ export function upsertList(input: ListInput, id?: string): string {
   const list: CustomWordList = { id: newId(), ...input, name, createdAt: now, updatedAt: now }
   saveLists([...lists, list])
   return list.id
+}
+
+export function markListPlayed(id: string): void {
+  const lists = loadLists()
+  const list = lists.find((l) => l.id === id)
+  if (!list) return
+  list.playedAt = new Date().toISOString()
+  try {
+    saveLists(lists)
+  } catch {
+    // ignore: only the picker's order depends on it
+  }
+}
+
+/** Last played or edited, whichever is later. */
+function lastTouched(list: CustomWordList): string {
+  return list.playedAt && list.playedAt > list.updatedAt ? list.playedAt : list.updatedAt
+}
+
+/** Most recently played or edited first. */
+export function recentFirst(lists: CustomWordList[]): CustomWordList[] {
+  return [...lists].sort((a, b) => lastTouched(b).localeCompare(lastTouched(a)))
 }
 
 export function deleteList(id: string): void {

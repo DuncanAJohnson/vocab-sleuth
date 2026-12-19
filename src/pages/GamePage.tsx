@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { DEFAULT_WORD_LENGTH, getSource, type GameSource } from '../lib/sources'
+import { DEFAULT_WORD_LENGTH, LIST_PREFIX, getSource, type GameSource } from '../lib/sources'
+import { markListPlayed } from '../lib/wordLists'
 import { dayIndex } from '../lib/dailyWord'
 import {
   loadRound,
@@ -30,6 +31,13 @@ export function GamePage() {
   const [modalOpen, setModalOpen] = useState(source === null)
 
   useEffect(() => pruneOldGames(today), [today])
+
+  // Playing a list (choosing it, opening the game on it, or moving to its
+  // next word) moves it to the top of the picker.
+  const sourceId = source?.id
+  useEffect(() => {
+    if (sourceId?.startsWith(LIST_PREFIX)) markListPlayed(sourceId.slice(LIST_PREFIX.length))
+  }, [sourceId, round])
 
   const handleSelect = (id: string) => {
     const next = getSource(id)

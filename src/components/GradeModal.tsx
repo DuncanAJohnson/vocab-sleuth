@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { GRADES } from '../lib/grades'
 import { listSourceId } from '../lib/sources'
-import { loadLists, type CustomWordList } from '../lib/wordLists'
+import { loadLists, recentFirst, type CustomWordList } from '../lib/wordLists'
 import { Link } from './Link'
 import { openHowToPlay } from './HowToPlayModal'
 
@@ -23,7 +23,7 @@ const detailClass = (active: boolean) => 'text-xs ' + (active ? 'text-amber-100'
 
 export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModalProps) {
   // Read again each time the modal opens.
-  const lists = useMemo<CustomWordList[]>(() => (open ? loadLists() : []), [open])
+  const lists = useMemo<CustomWordList[]>(() => (open ? recentFirst(loadLists()) : []), [open])
 
   useEffect(() => {
     if (!open || !onClose) return
@@ -44,7 +44,7 @@ export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModa
       aria-labelledby="grade-modal-title"
     >
       <div
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-2xl ring-1 ring-slate-200"
+        className="flex max-h-full w-full max-w-md flex-col rounded-xl bg-white p-6 shadow-2xl ring-1 ring-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         {currentSource === null ? (
@@ -89,7 +89,8 @@ export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModa
 
         <h3 className="mt-5 mb-2 text-sm font-semibold text-slate-800">Your word lists</h3>
         {lists.length > 0 && (
-          <div className="mb-3 grid grid-cols-1 gap-2">
+          // Only the lists scroll; the grades above and the link below stay put.
+          <div className="-mx-1 mb-3 grid max-h-72 min-h-16 grid-cols-1 gap-2 overflow-y-auto overscroll-contain p-1">
             {lists.map((l) => {
               const id = listSourceId(l.id)
               const active = id === currentSource
