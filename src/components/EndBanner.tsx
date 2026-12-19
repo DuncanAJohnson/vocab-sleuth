@@ -9,25 +9,20 @@ interface EndBannerProps {
 
 export function EndBanner({ status, answer, onNext }: EndBannerProps) {
   if (status === 'playing') return null
-  const won = status === 'won'
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div
-        className={
-          'rounded-lg px-4 py-3 text-center text-sm font-semibold ring-1 ' +
-          (won
-            ? 'bg-slate-800 text-white ring-slate-800'
-            : 'bg-white text-slate-900 ring-amber-300')
-        }
-      >
-        {won ? (
-          <span>Nice work — you got it!</span>
+    <div
+      className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center"
+      aria-live="polite"
+    >
+      <p className="text-base font-semibold text-slate-800">
+        {status === 'won' ? (
+          'Nice work — you got it!'
         ) : (
-          <span>
+          <>
             Out of guesses. The word was <span className="font-bold">{answer}</span>.
-          </span>
+          </>
         )}
-      </div>
+      </p>
       {onNext && (
         <button
           type="button"

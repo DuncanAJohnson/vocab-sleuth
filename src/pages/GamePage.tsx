@@ -184,7 +184,7 @@ function GamePreview() {
         currentGuess=""
         invalidShake={false}
       />
-      <div className="h-6" aria-hidden="true" />
+      <div className="h-10" aria-hidden="true" />
       <Keyboard keyStates={{}} onPress={() => {}} disabled />
     </>
   )
@@ -241,10 +241,18 @@ function GameBody({ source, day, round, onChangeSource, onNext }: GameBodyProps)
         currentGuess={game.currentGuess}
         invalidShake={game.invalidShake}
       />
-      <div className="h-6 text-sm font-medium text-amber-700" aria-live="polite">
-        {game.error}
-      </div>
-      <EndBanner status={game.status} answer={game.display} onNext={onNext} />
+      {/* One fixed-height slot under the board: the error while playing, the
+          result once the game ends, so the keyboard never moves. */}
+      {game.status === 'playing' ? (
+        <div
+          className="flex h-10 items-center text-sm font-medium text-amber-700"
+          aria-live="polite"
+        >
+          {game.error}
+        </div>
+      ) : (
+        <EndBanner status={game.status} answer={game.display} onNext={onNext} />
+      )}
       <Keyboard
         keyStates={game.keyStates}
         onPress={game.press}
