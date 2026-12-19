@@ -27,7 +27,7 @@ export function EndBanner({ status, answer, onNext }: EndBannerProps) {
         <button
           type="button"
           onClick={onNext}
-          className="rounded-md bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-amber-500 hover:bg-amber-300"
+          className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-amber-50 hover:ring-amber-400"
         >
           Play another word
         </button>
