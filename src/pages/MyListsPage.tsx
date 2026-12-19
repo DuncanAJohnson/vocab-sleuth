@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -61,24 +61,27 @@ export function MyListsPage() {
           />
         ) : (
           <>
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <div>
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0 flex-1 basis-72">
                 <h1 className="mb-1 text-2xl font-bold">My Word Lists</h1>
                 <p className="text-sm text-slate-600">
                   Play your own spelling, vocabulary or subject words, in English or any language
                   written with the Latin alphabet.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotice(null)
-                  setEditing({ id: null })
-                }}
-                className={primaryClass}
-              >
-                New word list
-              </button>
+              <div className="flex items-center gap-2">
+                <BackupMenu />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotice(null)
+                    setEditing({ id: null })
+                  }}
+                  className={primaryClass}
+                >
+                  New word list
+                </button>
+              </div>
             </div>
 
             {notice && (
@@ -103,8 +106,6 @@ export function MyListsPage() {
                 onDelete={setDeleting}
               />
             )}
-
-            <BackupCard />
           </>
         )}
       </main>
@@ -149,26 +150,22 @@ function ListsTable({ lists, onPlay, onEdit, onDelete }: ListsTableProps) {
       <table className="w-full text-left text-sm">
         <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>
-            <th scope="col" className="px-4 py-2 font-semibold">Name</th>
-            <th scope="col" className="px-4 py-2 font-semibold">Words</th>
-            <th scope="col" className="hidden px-4 py-2 font-semibold sm:table-cell">Updated</th>
-            <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
+            <th scope="col" className="px-3 py-2 sm:px-4 font-semibold">Name</th>
+            <th scope="col" className="px-3 py-2 sm:px-4 font-semibold">Words</th>
+            <th scope="col" className="hidden px-3 sm:px-4 py-2 font-semibold sm:table-cell">Updated</th>
+            <th scope="col" className="px-3 py-2 sm:px-4"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {lists.map((l) => (
             <tr key={l.id}>
-              <td className="px-4 py-3">
+              <td className="px-3 py-3 sm:px-4">
                 <div className="font-medium text-slate-900">{l.name}</div>
-                <div className="max-w-xs truncate text-xs text-slate-500">
-                  {l.words.slice(0, 8).join(', ')}
-                  {l.words.length > 8 ? ', …' : ''}
-                </div>
               </td>
-              <td className="px-4 py-3 tabular-nums text-slate-700">{l.words.length}</td>
-              <td className="hidden px-4 py-3 text-slate-600 sm:table-cell">{formatDate(l.updatedAt)}</td>
-              <td className="px-4 py-3">
-                <div className="flex justify-end gap-2">
+              <td className="px-3 py-3 sm:px-4 tabular-nums text-slate-700">{l.words.length}</td>
+              <td className="hidden px-3 sm:px-4 py-3 text-slate-600 sm:table-cell">{formatDate(l.updatedAt)}</td>
+              <td className="px-3 py-3 sm:px-4">
+                <div className="flex flex-wrap justify-end gap-2">
                   <button type="button" onClick={() => onPlay(l)} className={primaryClass}>
                     Play
                   </button>
@@ -314,11 +311,43 @@ function ListEditor({ list, onCancel, onSaved }: ListEditorProps) {
   )
 }
 
-function BackupCard() {
+// "Backup" at the top right: a menu with download and restore. It closes on
+// Escape, on a click outside and after a choice, and gives focus back to its
+// button.
+function BackupMenu() {
+  const menuId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<{ file: string; backup: Backup } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [restoreError, setRestoreError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  const choose = (action: () => void) => {
+    setOpen(false)
+    buttonRef.current?.focus()
+    action()
+  }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -343,31 +372,63 @@ function BackupCard() {
   }
 
   const made = pending?.backup.createdAt ? new Date(pending.backup.createdAt) : null
+  const itemClass =
+    'block w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-amber-50'
 
   return (
-    <section className="rounded-lg bg-white p-5 ring-1 ring-slate-200">
-      <h2 className="mb-1 text-lg font-semibold">Back up your work</h2>
-      <p className="mb-4 text-sm text-slate-600">
-        Your word lists and recent games are saved in this browser. Download a backup now and
-        then, and restore it here or in another browser.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={downloadBackup} className={buttonClass}>
-          Download backup
-        </button>
-        <button type="button" onClick={() => fileRef.current?.click()} className={buttonClass}>
-          Restore…
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={onFile}
-          className="hidden"
-        />
-      </div>
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => {
+          setError(null)
+          setOpen((o) => !o)
+        }}
+        className={buttonClass + ' inline-flex items-center gap-1.5'}
+      >
+        Backup
+        <svg viewBox="0 0 12 12" aria-hidden="true" className={'size-3 transition ' + (open ? 'rotate-180' : '')}>
+          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          className="absolute left-0 z-30 mt-2 w-64 sm:right-0 sm:left-auto rounded-lg bg-white p-1.5 shadow-lg ring-1 ring-slate-200"
+        >
+          <p className="px-3 pt-1.5 pb-2 text-xs leading-relaxed text-slate-500">
+            Your word lists are saved in this browser. Download a backup now and then, and restore
+            it here or in another browser.
+          </p>
+          <button type="button" role="menuitem" className={itemClass} onClick={() => choose(downloadBackup)}>
+            Download backup
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={itemClass}
+            onClick={() => choose(() => fileRef.current?.click())}
+          >
+            Restore from backup…
+          </button>
+        </div>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        onChange={onFile}
+        className="hidden"
+      />
       {error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+        <p
+          role="alert"
+          className="absolute left-0 z-20 mt-2 w-64 sm:right-0 sm:left-auto rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-200"
+        >
           {error}
         </p>
       )}
@@ -394,6 +455,6 @@ function BackupCard() {
           </p>
         </ConfirmDialog>
       )}
-    </section>
+    </div>
   )
 }
