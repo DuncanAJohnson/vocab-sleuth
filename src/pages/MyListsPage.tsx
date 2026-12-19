@@ -239,7 +239,7 @@ function ListEditor({ list, onCancel, onSaved }: ListEditorProps) {
         </label>
         <p id={`${ids}-words-help`} className="mb-2 text-sm text-slate-600">
           Type or paste words, one per line or separated by commas. Each word needs{' '}
-          {MIN_WORD_LENGTH} to {MAX_WORD_LENGTH} letters. Accented letters like é, ñ, ü and ß work.
+          {MIN_WORD_LENGTH} to {MAX_WORD_LENGTH} letters.
         </p>
         <textarea
           id={`${ids}-words`}
