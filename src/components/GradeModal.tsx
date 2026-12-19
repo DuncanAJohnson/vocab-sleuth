@@ -11,6 +11,8 @@ interface GradeModalProps {
   onSelect: (sourceId: string) => void
   onClose?: () => void
   currentSource: string | null
+  /** Nothing has ever been picked in this browser: show the welcome. */
+  firstVisit: boolean
 }
 
 const choiceClass = (active: boolean) =>
@@ -21,7 +23,7 @@ const choiceClass = (active: boolean) =>
 
 const detailClass = (active: boolean) => 'text-xs ' + (active ? 'text-amber-100' : 'text-slate-600')
 
-export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModalProps) {
+export function GradeModal({ open, onSelect, onClose, currentSource, firstVisit }: GradeModalProps) {
   // Read again each time the modal opens.
   const lists = useMemo<CustomWordList[]>(() => (open ? recentFirst(loadLists()) : []), [open])
 
@@ -47,7 +49,7 @@ export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModa
         className="flex max-h-full w-full max-w-md flex-col rounded-xl bg-white p-6 shadow-2xl ring-1 ring-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {currentSource === null ? (
+        {firstVisit ? (
           <>
             <h2 id="grade-modal-title" className="mb-1 text-xl font-semibold text-slate-900">
               Welcome to Vocab Sleuth
@@ -115,7 +117,7 @@ export function GradeModal({ open, onSelect, onClose, currentSource }: GradeModa
           </Link>
         </p>
 
-        {currentSource === null && (
+        {firstVisit && (
           <p className="mt-4 text-center text-sm text-slate-600">
             New to the game?{' '}
             <button

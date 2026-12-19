@@ -4,6 +4,7 @@ import { markListPlayed } from '../lib/wordLists'
 import { dayIndex } from '../lib/dailyWord'
 import {
   loadRound,
+  loadSelectedGrade,
   loadSelectedSource,
   pruneOldGames,
   saveRound,
@@ -19,9 +20,14 @@ import { EndBanner } from '../components/EndBanner'
 import { navigate } from '../hooks/useRoute'
 import introHtml from '../content/intro.html?raw'
 
+// If the chosen list was deleted, fall back to the last grade played, so a
+// returning teacher doesn't get the first-visit welcome.
 function loadInitialSource(): GameSource | null {
   const id = loadSelectedSource()
-  return id ? getSource(id) : null
+  const source = id ? getSource(id) : null
+  if (source) return source
+  const grade = loadSelectedGrade()
+  return grade ? getSource(grade) : null
 }
 
 export function GamePage() {
@@ -29,6 +35,8 @@ export function GamePage() {
   const [source, setSource] = useState<GameSource | null>(loadInitialSource)
   const [round, setRound] = useState(() => (source ? loadRound(source.id, today) : 1))
   const [modalOpen, setModalOpen] = useState(source === null)
+  // Only a browser that has never picked a grade or list gets the welcome.
+  const [firstVisit] = useState(() => loadSelectedSource() === null)
 
   useEffect(() => pruneOldGames(today), [today])
 
@@ -82,6 +90,7 @@ export function GamePage() {
         onSelect={handleSelect}
         onClose={source ? () => setModalOpen(false) : undefined}
         currentSource={source?.id ?? null}
+        firstVisit={firstVisit}
       />
       <Footer>
         <Intro />

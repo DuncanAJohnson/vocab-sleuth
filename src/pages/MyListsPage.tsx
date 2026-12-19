@@ -202,7 +202,7 @@ function ListEditor({ list, onCancel, onSaved }: ListEditorProps) {
   const [text, setText] = useState(list?.words.join('\n') ?? '')
   const [ignoreAccents, setIgnoreAccents] = useState(list?.ignoreAccents ?? false)
 
-  const parsed = useMemo(() => parseWords(text), [text])
+  const parsed = useMemo(() => parseWords(text, ignoreAccents), [text, ignoreAccents])
   const hasAccents = parsed.words.some((w) => foldAccents(w) !== w)
   const keys = extraLetters(ignoreAccents ? parsed.words.map(foldAccents) : parsed.words)
   const canSave = parsed.words.length > 0

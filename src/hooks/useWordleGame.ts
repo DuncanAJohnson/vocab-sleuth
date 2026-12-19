@@ -110,19 +110,30 @@ export function useWordleGame(source: GameSource, day: number, round: number): U
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Once the game ends the board takes no keys, so Enter still works on
+      // a focused button such as "Play another word".
+      if (status !== 'playing') return
+      const letter = letterFromKey(e.key)
+      if (e.metaKey) return
+      // Ctrl/Alt shortcuts are left alone, but AltGr (Windows, reported as
+      // Ctrl+Alt) and Option (Mac) are how many keyboards type letters like
+      // ą, ø and å.
+      if ((e.ctrlKey || e.altKey) && !(letter && !/^[A-Za-z]$/.test(e.key))) return
+      // Typing belongs to an open popup (picker, How to Play, a confirm
+      // dialog), not the board. Closed drawers stay in the DOM as inert.
+      if (document.querySelector('[aria-modal="true"]:not([inert])')) return
       if (e.key === 'Enter' || e.key === 'Backspace') {
         e.preventDefault()
         press(e.key)
         return
       }
-      if (letterFromKey(e.key)) {
+      if (letter) {
         press(e.key)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [press])
+  }, [press, status])
 
   return {
     answer,

@@ -1,4 +1,5 @@
 import {
+  foldAccents,
   MAX_WORD_LENGTH,
   MIN_WORD_LENGTH,
   isLatinWord,
@@ -35,8 +36,12 @@ export interface ParsedWords {
   duplicates: number
 }
 
-/** Words separated by new lines, commas, semicolons, tabs or spaces. */
-export function parseWords(text: string): ParsedWords {
+/**
+ * Words separated by new lines, commas, semicolons, tabs or spaces. With
+ * ignoreAccents the length limit applies to the word as played, where ß
+ * becomes SS.
+ */
+export function parseWords(text: string, ignoreAccents = false): ParsedWords {
   const words: string[] = []
   const problems: WordProblem[] = []
   const seen = new Set<string>()
@@ -44,7 +49,7 @@ export function parseWords(text: string): ParsedWords {
   for (const piece of text.split(/[\s,;]+/)) {
     if (!piece) continue
     const word = normalizeWord(piece)
-    const len = wordLength(word)
+    const len = wordLength(ignoreAccents ? foldAccents(word) : word)
     if (!isLatinWord(word)) {
       problems.push({ word: piece, reason: 'has something other than letters' })
     } else if (len < MIN_WORD_LENGTH) {
@@ -75,7 +80,7 @@ function isList(value: unknown): value is CustomWordList {
 // Anything stored is checked again on load, so a hand-edited backup can't put
 // a word the game can't show on the board.
 function clean(list: CustomWordList): CustomWordList | null {
-  const { words } = parseWords(list.words.join('\n'))
+  const { words } = parseWords(list.words.join('\n'), list.ignoreAccents === true)
   if (words.length === 0) return null
   return {
     id: list.id,
