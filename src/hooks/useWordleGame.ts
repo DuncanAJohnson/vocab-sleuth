@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { GameStatus, GradeMeta, LetterState } from '../types'
-import { dayIndex, pickDailyWord } from '../lib/dailyWord'
-import { isValidGuess } from '../lib/guesses'
+import type { GameStatus, LetterState } from '../types'
+import type { GameSource, Puzzle } from '../lib/sources'
+import { foldAccents, letterFromKey, wordLength as countLetters } from '../lib/letters'
 import { mergeKeyStates, scoreGuess } from '../lib/scoring'
 import { loadGame, saveGame } from '../lib/storage'
 
@@ -9,6 +9,8 @@ export const MAX_GUESSES = 6
 
 export interface UseWordleGame {
   answer: string | null
+  /** The answer as the teacher wrote it, with any accents. */
+  display: string | null
   wordLength: number
   guesses: string[]
   currentGuess: string
@@ -28,21 +30,22 @@ function computeStatus(guesses: string[], answer: string | null): GameStatus {
   return 'playing'
 }
 
-export function useWordleGame(grade: GradeMeta): UseWordleGame {
-  const today = useMemo(() => dayIndex(), [])
-  const answer = useMemo(() => pickDailyWord(grade.list, grade.id), [grade])
-  const wordLength = grade.list.wordLength
+// Mount one per word (key it by source and round).
+export function useWordleGame(source: GameSource, day: number, round: number): UseWordleGame {
+  const [puzzle] = useState<Puzzle | null>(() => source.pick(round))
+  const answer = puzzle?.answer ?? null
+  const wordLength = answer ? countLetters(answer) : 0
 
   const [guesses, setGuesses] = useState<string[]>(
-    () => loadGame(grade.id, today)?.guesses ?? [],
+    () => (answer ? loadGame(source.id, day, round, answer)?.guesses : undefined) ?? [],
   )
   const [currentGuess, setCurrentGuess] = useState('')
   const [invalidShake, setInvalidShake] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    saveGame(grade.id, today, { guesses })
-  }, [grade.id, today, guesses])
+    if (answer) saveGame(source.id, day, round, { guesses, answer })
+  }, [source.id, day, round, answer, guesses])
 
   const status = computeStatus(guesses, answer)
 
@@ -75,7 +78,7 @@ export function useWordleGame(grade: GradeMeta): UseWordleGame {
           flashError('Not enough letters')
           return
         }
-        if (!isValidGuess(currentGuess, wordLength, grade.list.words)) {
+        if (!source.isValidGuess(currentGuess, answer)) {
           flashError('Not in word list')
           return
         }
@@ -88,13 +91,14 @@ export function useWordleGame(grade: GradeMeta): UseWordleGame {
         setCurrentGuess((prev) => prev.slice(0, -1))
         return
       }
-      if (/^[a-zA-Z]$/.test(key)) {
-        setCurrentGuess((prev) =>
-          prev.length < wordLength ? prev + key.toUpperCase() : prev,
-        )
-      }
+      let letter = letterFromKey(key)
+      if (!letter) return
+      // ẞ folds to SS, which can't go in one tile; take it as S.
+      if (source.ignoreAccents) letter = foldAccents(letter).slice(0, 1)
+      const add = letter
+      setCurrentGuess((prev) => (prev.length < wordLength ? prev + add : prev))
     },
-    [answer, currentGuess, grade.list.words, status, wordLength, flashError],
+    [answer, currentGuess, source, status, wordLength, flashError],
   )
 
   const reset = useCallback(() => {
@@ -112,7 +116,7 @@ export function useWordleGame(grade: GradeMeta): UseWordleGame {
         press(e.key)
         return
       }
-      if (/^[a-zA-Z]$/.test(e.key)) {
+      if (letterFromKey(e.key)) {
         press(e.key)
       }
     }
@@ -122,6 +126,7 @@ export function useWordleGame(grade: GradeMeta): UseWordleGame {
 
   return {
     answer,
+    display: puzzle?.display ?? null,
     wordLength,
     guesses,
     currentGuess,

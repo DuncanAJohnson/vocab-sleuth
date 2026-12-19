@@ -81,7 +81,7 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
 
         <p className="mb-4 text-sm leading-relaxed text-slate-700">
           A new word is picked each day. Everyone playing the same grade level
-          gets the same word.
+          gets the same word. When you finish, you can play another word.
         </p>
 
         <div className="rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200">
